@@ -173,6 +173,11 @@ class NetworkService {
 			return ['error' => $this->l10n->t('Bad credentials')];
 		}
 		$decodedResult = json_decode($body, true);
+		if (!is_array($decodedResult)) {
+			// a successful answer that is not a JSON object or array, such as the HTML page of a proxy
+			$this->logger->warning('Unexpected answer from Jira to ' . $endPoint, ['app' => Application::APP_ID]);
+			return ['error' => $this->l10n->t('Unexpected answer from Jira')];
+		}
 		if (isset($headers['x-aaccountid']) && is_array($headers['x-aaccountid']) && count($headers['x-aaccountid']) > 0) {
 			$decodedResult['my_account_id'] = $headers['x-aaccountid'][0];
 		}
@@ -250,12 +255,18 @@ class NetworkService {
 	 * @return array
 	 */
 	public function requestOAuthAccessToken(array $params = []): array {
-		return $this->request(
+		$result = $this->request(
 			'',
 			Application::JIRA_AUTH_URL . 'oauth/token',
 			$params,
 			method: 'POST',
 		);
+		if (is_array($result)) {
+			return $result;
+		}
+		// an answer that is not a JSON object or array, such as the HTML page of a proxy in front of Atlassian
+		$this->logger->warning('Unexpected answer from Jira to oauth/token', ['app' => Application::APP_ID]);
+		return ['error' => $this->l10n->t('Unexpected answer from Jira')];
 	}
 
 	/**

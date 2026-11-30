@@ -10,6 +10,10 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- Handle a successful answer that is not a JSON object or array without a server error when connected with OAuth
+
 ## 1.5.1 - 2026-10-23
 
 ### Changed
