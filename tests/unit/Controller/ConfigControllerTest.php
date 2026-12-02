@@ -7,6 +7,7 @@
 
 namespace OCA\Jira\Tests;
 
+use OCA\Jira\AuditLog\AuditLogger;
 use OCA\Jira\Controller\ConfigController;
 use OCA\Jira\Service\NetworkService;
 use OCP\AppFramework\Services\IAppConfig;
@@ -59,6 +60,7 @@ class ConfigControllerTest extends TestCase {
 			$this->createMock(IL10N::class),
 			$this->networkService,
 			$this->crypto,
+			$this->createMock(AuditLogger::class),
 			'user1',
 		);
 	}
