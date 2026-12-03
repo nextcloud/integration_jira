@@ -10,6 +10,10 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- Write connected and disconnected Jira accounts and changed admin settings to the admin audit log
+
 ### Fixed
 
 - Handle a successful answer that is not a JSON object or array without a server error when connected with OAuth

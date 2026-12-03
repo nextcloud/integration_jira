@@ -24,6 +24,18 @@ You can configure second Dashboard widget to display notifications only for sele
 
 There also is a "Connected accounts" **admin** settings section if you want to allow your Nextcloud users to use OAuth to authenticate to Jira Cloud.
 
+### Audit log
+
+When the **admin_audit** app is enabled, the app writes these actions to the audit log. On Nextcloud 36 and later, the operation is in the `data.operation` field of the entry.
+
+| Operation | Written when |
+|---|---|
+| `integration_jira.account.connected` | A user connected a Jira account: with the "Connect to Jira Cloud" button (OAuth), or with the "Connect to this Jira instance" button (basic authentication, with a user name and a password or an API token). The entry names the account, and for basic authentication also the Jira address. |
+| `integration_jira.account.disconnected` | A user disconnected their Jira account. |
+| `integration_jira.admin_config.updated` | An admin changed a setting in the "Connected accounts" admin section. The value is written for "Restrict self hosted URL to" and "Enable link previews". For the client ID and the client secret, only the name of the setting is written. |
+
+Passwords, tokens and secrets are never written to the audit log.
+
 ## 🛠️ State of maintenance
 
 While there are some things that could be done to further improve this app, the app is currently maintained with **limited effort**. This means:

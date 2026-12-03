@@ -9,6 +9,8 @@ namespace OCA\Jira\Controller;
 
 use DateTime;
 use OCA\Jira\AppInfo\Application;
+use OCA\Jira\AuditLog\AuditLogger;
+use OCA\Jira\AuditLog\Operation;
 use OCA\Jira\Service\NetworkService;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http;
@@ -36,6 +38,7 @@ class ConfigController extends Controller {
 		private IL10N $l,
 		private NetworkService $networkService,
 		private ICrypto $crypto,
+		private AuditLogger $auditLogger,
 		private ?string $userId,
 	) {
 		parent::__construct($appName, $request);
@@ -48,6 +51,10 @@ class ConfigController extends Controller {
 	 */
 	#[NoAdminRequired]
 	public function setConfig(array $values): DataResponse {
+		// the connected account, read before this request changes anything
+		$jiraUserName = $this->config->getUserValue($this->userId, Application::APP_ID, 'user_name');
+		$jiraUserId = $this->config->getUserValue($this->userId, Application::APP_ID, 'user_account_id')
+			?: $this->config->getUserValue($this->userId, Application::APP_ID, 'user_key');
 		foreach ($values as $key => $value) {
 			if (in_array($key, ['basic_auth_header', 'token', 'refresh_token']) && $value !== '') {
 				$value = $this->crypto->encrypt($value);
@@ -71,6 +78,12 @@ class ConfigController extends Controller {
 			$this->config->deleteUserValue($this->userId, Application::APP_ID, 'user_account_id');
 			$this->config->deleteUserValue($this->userId, Application::APP_ID, 'resources');
 			$this->config->deleteUserValue($this->userId, Application::APP_ID, 'last_open_check');
+			if ($jiraUserName !== '') {
+				$this->auditLogger->log(Operation::AccountDisconnected, 'User disconnected the Jira account %s', [
+					'jira_user' => $jiraUserName,
+					'jira_user_id' => $jiraUserId,
+				]);
+			}
 		}
 
 		return new DataResponse(1);
@@ -87,7 +100,11 @@ class ConfigController extends Controller {
 			return new DataResponse(['error' => 'Unknown admin setting or value'], Http::STATUS_BAD_REQUEST);
 		}
 		foreach ($values as $key => $value) {
+			$changed = $this->getAdminValue($key) !== $value;
 			$this->appConfig->setAppValueString($key, $value, lazy: true);
+			if ($changed) {
+				$this->logAdminChange($key, $value);
+			}
 		}
 		return new DataResponse(1);
 	}
@@ -98,12 +115,43 @@ class ConfigController extends Controller {
 			return new DataResponse(['error' => 'Unknown admin setting or value'], Http::STATUS_BAD_REQUEST);
 		}
 		foreach ($values as $key => $value) {
-			if (in_array($key, ['client_secret'], true) && $value !== '') {
-				$value = $this->crypto->encrypt($value);
+			$changed = $this->getAdminValue($key) !== $value;
+			$this->appConfig->setAppValueString($key, $key === 'client_secret' && $value !== '' ? $this->crypto->encrypt($value) : $value, lazy: true);
+			if ($changed) {
+				$this->logAdminChange($key, $value);
 			}
-			$this->appConfig->setAppValueString($key, $value, lazy: true);
 		}
 		return new DataResponse([]);
+	}
+
+	/**
+	 * An admin value as the app reads it. The client secret is stored encrypted with a random IV, so it is
+	 * decrypted, and a stored secret that cannot be decrypted counts as empty, so that a new one can still be saved.
+	 */
+	private function getAdminValue(string $key): string {
+		// link previews are on until an admin turns them off, see JiraReferenceProvider
+		$value = $this->appConfig->getAppValueString($key, $key === 'link_preview_enabled' ? '1' : '', lazy: true);
+		if ($key !== 'client_secret' || $value === '') {
+			return $value;
+		}
+		try {
+			return $this->crypto->decrypt($value);
+		} catch (\Exception) {
+			return '';
+		}
+	}
+
+	private function logAdminChange(string $key, string $value): void {
+		if (in_array($key, ['client_id', 'client_secret'], true)) {
+			$this->auditLogger->log(Operation::AdminConfigUpdated, 'Jira admin setting %s was changed', [
+				'config_key' => $key,
+			]);
+		} else {
+			$this->auditLogger->log(Operation::AdminConfigUpdated, 'Jira admin setting %s was changed to %s', [
+				'config_key' => $key,
+				'config_value' => $value,
+			]);
+		}
 	}
 
 	/**
@@ -159,6 +207,14 @@ class ConfigController extends Controller {
 			}
 			$basicAuthHeader = $basicAuthHeader === '' ? '' : $this->crypto->encrypt($basicAuthHeader);
 			$this->config->setUserValue($this->userId, Application::APP_ID, 'basic_auth_header', $basicAuthHeader);
+			if ($info['displayName'] !== '') {
+				$this->auditLogger->log(Operation::AccountConnected, 'User connected the Jira account %s at %s with basic authentication', [
+					'jira_user' => $info['displayName'],
+					'jira_url' => $targetInstanceUrl,
+					'jira_user_id' => strval($info['accountId'] ?? $info['key'] ?? ''),
+					'method' => 'basic',
+				]);
+			}
 			return new DataResponse(['user_name' => $info['displayName']]);
 		} else {
 			return new DataResponse(['user_name' => '', 'error' => $info['error'] ?? '']);
@@ -217,6 +273,13 @@ class ConfigController extends Controller {
 						$this->config->setUserValue($this->userId, Application::APP_ID, 'user_name', $info['displayName']);
 						// in cloud version, accountId is there and key is not
 						$this->config->setUserValue($this->userId, Application::APP_ID, 'user_account_id', $info['accountId']);
+						if ($info['displayName'] !== '') {
+							$this->auditLogger->log(Operation::AccountConnected, 'User connected the Jira Cloud account %s with OAuth', [
+								'jira_user' => $info['displayName'],
+								'jira_user_id' => $info['accountId'],
+								'method' => 'oauth',
+							]);
+						}
 					}
 					return new RedirectResponse(
 						$this->urlGenerator->linkToRoute('settings.PersonalSettings.index', ['section' => 'connected-accounts'])
