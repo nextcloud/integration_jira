@@ -269,16 +269,17 @@ class ConfigControllerAuditLogTest extends TestCase {
 		$this->appValues = ['client_id' => self::CLIENT_ID, 'client_secret' => 'enc:0:' . base64_encode(self::CLIENT_SECRET), 'forced_instance_url' => '', 'link_preview_enabled' => '1'];
 
 		// AdminSettings.vue onInput() always sends all values, and the secret once it was typed
-		$this->createController()->setSensitiveAdminConfig(['client_id' => self::CLIENT_ID, 'forced_instance_url' => 'https://jira.example.com', 'link_preview_enabled' => '1', 'client_secret' => 'the-new-secret']);
+		$this->createController()->setSensitiveAdminConfig(['client_id' => self::CLIENT_ID, 'forced_instance_url' => 'https://jira.example.com', 'link_preview_enabled' => '0', 'client_secret' => 'the-new-secret']);
 
 		$this->assertSame([
 			[Operation::AdminConfigUpdated, ['config_key' => 'forced_instance_url', 'config_value' => 'https://jira.example.com']],
+			[Operation::AdminConfigUpdated, ['config_key' => 'link_preview_enabled', 'config_value' => '0']],
 			[Operation::AdminConfigUpdated, ['config_key' => 'client_secret']],
 		], $this->operationsAndParameters());
 		$this->assertSame('Jira admin setting forced_instance_url was changed to https://jira.example.com', $this->entries[0][3]);
-		$this->assertSame('Jira admin setting client_secret was changed', $this->entries[1][3]);
+		$this->assertSame('Jira admin setting client_secret was changed', $this->entries[2][3]);
 		// written after the new secret is stored
-		$this->assertStringEndsWith(':' . base64_encode('the-new-secret'), $this->entries[1][5]['client_secret'] ?? '');
+		$this->assertStringEndsWith(':' . base64_encode('the-new-secret'), $this->entries[2][5]['client_secret'] ?? '');
 	}
 
 	public function testTheSameSecretTypedAgainWritesNoEntry(): void {
@@ -289,15 +290,11 @@ class ConfigControllerAuditLogTest extends TestCase {
 		$this->assertSame([], $this->entries);
 	}
 
-	public function testSensitiveAdminConfigOnAFreshInstall(): void {
-		// the admin page shows link previews off until they are stored (Settings/Admin.php),
-		// so its first save turns them off, and the empty secret is sent along with the client ID
-		$this->createController()->setSensitiveAdminConfig(['client_id' => self::CLIENT_ID, 'forced_instance_url' => '', 'link_preview_enabled' => '0', 'client_secret' => '']);
+	public function testSensitiveAdminConfigOnAFreshInstallWritesOnlyTheTypedValue(): void {
+		// on a fresh install the page sends the values it shows (Settings/Admin.php), and the empty secret, along with the client ID
+		$this->createController()->setSensitiveAdminConfig(['client_id' => self::CLIENT_ID, 'forced_instance_url' => '', 'link_preview_enabled' => '1', 'client_secret' => '']);
 
-		$this->assertSame([
-			[Operation::AdminConfigUpdated, ['config_key' => 'client_id']],
-			[Operation::AdminConfigUpdated, ['config_key' => 'link_preview_enabled', 'config_value' => '0']],
-		], $this->operationsAndParameters());
+		$this->assertSame([[Operation::AdminConfigUpdated, ['config_key' => 'client_id']]], $this->operationsAndParameters());
 		$this->assertSame('Jira admin setting client_id was changed', $this->entries[0][3]);
 	}
 
