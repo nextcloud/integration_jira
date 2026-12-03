@@ -25,7 +25,8 @@ class Admin implements ISettings {
 		$clientID = $this->appConfig->getAppValueString('client_id', lazy: true);
 		$clientSecret = $this->appConfig->getAppValueString('client_secret', lazy: true);
 		$forcedInstanceUrl = $this->appConfig->getAppValueString('forced_instance_url', lazy: true);
-		$linkPreviewEnabled = $this->appConfig->getAppValueString('link_preview_enabled', '0', lazy: true);
+		// link previews are on until an admin turns them off, see JiraReferenceProvider
+		$linkPreviewEnabled = $this->appConfig->getAppValueString('link_preview_enabled', '1', lazy: true);
 
 		$adminConfig = [
 			'client_id' => $clientID,
