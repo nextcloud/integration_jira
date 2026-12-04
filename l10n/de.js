@@ -30,7 +30,7 @@ OC.L10N.register(
     "Your application secret" : "Dein Anwendungsgeheimnis",
     "Restrict self hosted URL to" : "Selbst gehostete URL einschränken auf",
     "Instance address" : "Adresse der Instanz",
-    "Enable link previews" : "Linkvorschau aktivieren",
+    "Enable link previews" : "Link-Vorschau aktivieren",
     "Unassigned" : "Nicht zugewiesen",
     "Type" : "Typ",
     "Status" : "Status",
