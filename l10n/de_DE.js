@@ -15,7 +15,7 @@ OC.L10N.register(
     "Connected accounts" : "Verbundene Konten",
     "Jira integration" : "Jira-Einbindung",
     "Integration of Jira user support/ticketing solution" : "Einbindung der Jira User Support/Ticketing-Lösung",
-    "Jira integration provides a dashboard widget displaying your important notifications,\na unified search provider to search for issues\nand notifications about recent activity related to your assigned issues." : "Die GitHub-Einbindung bietet ein Dashboard-Widget mit wichtigen Benachrichtigungen und einen einheitlichen Suchanbieter für die Suche nach Issues und Benachrichtigungen über kürzliche Aktivitäten im Zusammenhang mit den Ihnen zugewiesenen Themen. ",
+    "Jira integration provides a dashboard widget displaying your important notifications,\na unified search provider to search for issues\nand notifications about recent activity related to your assigned issues." : "Die Jira-Einbindung bietet ein Dashboard-Widget mit wichtigen Benachrichtigungen und einen einheitlichen Suchanbieter für die Suche nach Issues und Benachrichtigungen über kürzliche Aktivitäten im Zusammenhang mit den Ihnen zugewiesenen Themen. ",
     "Jira admin options saved" : "Jira-Administrationseinstellungen gespeichert",
     "Failed to save Jira admin options" : "Jira-Administrationseinstellungen konnten nicht gespeichert werden",
     "If you want to allow your Nextcloud users to use OAuth to authenticate to Jira, create an application in your Jira admin settings and set the ID and secret here." : "Wenn Sie Ihren Nextcloud-Benutzern erlauben möchten, sich mit OAuth bei Jira Ihrer Wahl zu authentifizieren, erstellen Sie eine Anwendung in Ihren Jira-Einstellungen und legen Sie hier die ID und das Geheimnis fest.",
