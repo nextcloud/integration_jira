@@ -150,3 +150,33 @@ test.describe('Dashboard widgets', () => {
 		await expect(widget.getByText('Jane Doe #NC-42')).toBeVisible()
 	})
 })
+
+test.describe('Routes for users', () => {
+	test('answer a user who is not an admin', async ({ page, request }) => {
+		// added by the admin through the provisioning API, so the test also runs with PLAYWRIGHT_BASE_URL
+		const user = { userId: `jira-user-${Date.now()}`, password: `${crypto.randomUUID()}-Aa1` }
+		const ocs = { 'OCS-APIRequest': 'true' }
+		const added = await page.request.post('../ocs/v2.php/cloud/users', { headers: ocs, data: { userid: user.userId, password: user.password } })
+		expect(added.ok(), `adding the user: ${added.status()}`).toBe(true)
+		try {
+			await login(request, user)
+			const headers = { requesttoken: (await (await request.get('csrftoken')).json()).token }
+
+			// The answers of a user without a Jira account.
+			// A route that needs an admin would answer 403 instead.
+			expect((await request.get('apps/integration_jira/notifications', { headers })).status()).toBe(400)
+			const projects = await request.get('apps/integration_jira/projects', { headers })
+			expect(projects.status()).toBe(200)
+			expect(await projects.json()).toEqual([])
+
+			// without a request token, these two routes answer 412
+			expect((await request.get('apps/integration_jira/notifications')).status()).toBe(412)
+			expect((await request.get('apps/integration_jira/projects')).status()).toBe(412)
+
+			// the dashboard widget loads avatars as images, so this request has no request token; a route that needs one would answer 412
+			expect((await request.get('apps/integration_jira/avatar?accountId=account-jane')).status()).toBe(401)
+		} finally {
+			await page.request.delete(`../ocs/v2.php/cloud/users/${user.userId}`, { headers: ocs })
+		}
+	})
+})

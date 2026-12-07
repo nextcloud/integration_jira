@@ -14,6 +14,10 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 - Write connected and disconnected Jira accounts and changed admin settings to the admin audit log
 
+### Changed
+
+- Use attributes instead of docblock annotations on the routes of the API controller
+
 ### Fixed
 
 - Show link previews as on in the admin settings while no admin has changed them, so that saving the admin settings no longer turns them off
