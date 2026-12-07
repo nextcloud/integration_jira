@@ -22,6 +22,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 - Show link previews as on in the admin settings while no admin has changed them, so that saving the admin settings no longer turns them off
 - Handle a successful answer that is not a JSON object or array without a server error when connected with OAuth
+- Remove the /url route, which pointed to a controller method that no longer exists
 
 ## 1.5.1 - 2026-10-23
 
