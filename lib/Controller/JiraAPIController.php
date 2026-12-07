@@ -9,6 +9,8 @@ namespace OCA\Jira\Controller;
 
 use OCA\Jira\Service\JiraAPIService;
 use OCP\AppFramework\Controller;
+use OCP\AppFramework\Http\Attribute\NoAdminRequired;
+use OCP\AppFramework\Http\Attribute\NoCSRFRequired;
 use OCP\AppFramework\Http\DataDisplayResponse;
 use OCP\AppFramework\Http\DataResponse;
 use OCP\IRequest;
@@ -30,13 +32,13 @@ class JiraAPIController extends Controller {
 
 	/**
 	 * get jira user avatar
-	 * @NoAdminRequired
-	 * @NoCSRFRequired
 	 *
 	 * @param string $accountId
 	 * @param string $accountKey
 	 * @return DataDisplayResponse
 	 */
+	#[NoAdminRequired]
+	#[NoCSRFRequired]
 	public function getJiraAvatar(string $accountId = '', string $accountKey = ''): DataDisplayResponse {
 		$avatarContent = $this->jiraAPIService->getJiraAvatar($this->userId, $accountId, $accountKey);
 		if (is_null($avatarContent)) {
@@ -50,11 +52,11 @@ class JiraAPIController extends Controller {
 
 	/**
 	 * get notifications list
-	 * @NoAdminRequired
 	 *
 	 * @param ?string $since
 	 * @return DataResponse
 	 */
+	#[NoAdminRequired]
 	public function getNotifications(?string $since = null, bool $filterProjects = false): DataResponse {
 		if (!$this->jiraAPIService->isUserConnected($this->userId)) {
 			// the dashboard widget shows its "connect" prompt on 400
@@ -69,9 +71,7 @@ class JiraAPIController extends Controller {
 		return $response;
 	}
 
-	/**
-	 * @NoAdminRequired
-	 */
+	#[NoAdminRequired]
 	public function getProjects(): DataResponse {
 		$result = $this->jiraAPIService->getProjects($this->userId);
 		if (!isset($result['error'])) {
