@@ -22,6 +22,8 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 - Show link previews as on in the admin settings while no admin has changed them, so that saving the admin settings no longer turns them off
 - Handle a successful answer that is not a JSON object or array without a server error when connected with OAuth
+- List the projects of a Jira Cloud site beyond the first 50 in the personal settings, so each of them can be chosen for the filtered dashboard widget
+- Show the most recently updated issues in the Jira Cloud dashboard widgets, and in the filtered widget those of the chosen projects, also when more than 50 issues are assigned to the user
 - Remove the /url route, which pointed to a controller method that no longer exists
 
 ## 1.5.1 - 2026-10-23

@@ -291,7 +291,7 @@ class JiraAPIServiceTest extends TestCase {
 		$this->stubBasicAuthConnection($url);
 		$this->networkService->expects($this->once())
 			->method('basicRequest')
-			->with($url, 'dXNlcjpwYXNz', 'rest/api/3/search/jql', ['jql' => 'assignee = currentUser()', 'fields' => '*all'])
+			->with($url, 'dXNlcjpwYXNz', 'rest/api/3/search/jql', ['jql' => 'assignee = currentUser() ORDER BY updated DESC', 'fields' => '*all'])
 			->willReturn(['issues' => [self::UPDATED_ISSUE]]);
 
 		$issues = $this->apiService->getNotifications('user1');
@@ -1041,5 +1041,204 @@ class JiraAPIServiceTest extends TestCase {
 			'issue info' => ['getIssueInfo', ['user1', 'NC-1', 'jira.example.com']],
 			'account info' => ['getAccountInfo', ['user1', '', 'jdoe']],
 		];
+	}
+
+	/**
+	 * A user connected with OAuth to one site, or with an API token to a Jira Cloud site, with the given saved
+	 * project filter of the dashboard widget.
+	 */
+	private function stubConnection(string $connection, string $savedProjects = '[]'): void {
+		$this->storeLazyAppValues([]);
+		$this->crypto->method('decrypt')->willReturn('dXNlcjpwYXNz');
+		$this->config->method('getUserValue')->willReturnCallback(
+			fn ($userId, $appName, $key, $default = '') => match ($key) {
+				'basic_auth_header' => $connection === 'API token' ? 'encrypted' : '',
+				'url' => 'https://example.atlassian.net',
+				'token' => $connection === 'OAuth' ? 'encrypted-token' : '',
+				'resources' => '[{"id":"cloud-a","url":"https://example.atlassian.net","name":"example"}]',
+				'dashboard_jira_projects' => $savedProjects,
+				default => $default,
+			}
+		);
+	}
+
+	/**
+	 * Answer every request of the given connection with the callback, which gets the request's parameters.
+	 *
+	 * @param callable(array): array $answer
+	 */
+	private function answerRequests(string $connection, callable $answer): void {
+		if ($connection === 'API token') {
+			$this->networkService->method('basicRequest')->willReturnCallback(
+				fn (string $url, string $auth, string $endPoint, array $params = []) => $answer($params)
+			);
+		} else {
+			$this->networkService->method('oauthRequest')->willReturnCallback(
+				fn (string $userId, string $endPoint, array $params = []) => $answer($params)
+			);
+		}
+	}
+
+	public static function provideConnections(): array {
+		return [
+			'OAuth' => ['OAuth'],
+			'API token' => ['API token'],
+		];
+	}
+
+	/**
+	 * @return list<array{id: string, key: string}>
+	 */
+	private static function projects(int $from, int $count): array {
+		return array_map(fn (int $n): array => ['id' => (string)(10000 + $n), 'key' => 'P' . $n], range($from, $from + $count - 1));
+	}
+
+	/**
+	 * Jira answers the projects page by page, 50 by default, and says with isLast whether more pages follow.
+	 *
+	 * @dataProvider provideConnections
+	 */
+	public function testProjectsOfEveryPageAreListed(string $connection): void {
+		$this->stubConnection($connection);
+		$requests = [];
+		$this->answerRequests($connection, function (array $params) use (&$requests): array {
+			$requests[] = $params;
+			return match ($params['startAt'] ?? null) {
+				0 => ['values' => self::projects(0, 50), 'isLast' => false],
+				50 => ['values' => self::projects(50, 50), 'isLast' => false],
+				100 => ['values' => self::projects(100, 7), 'isLast' => true],
+				default => ['error' => 'unexpected page'],
+			};
+		});
+
+		$projects = $this->apiService->getProjects('user1');
+
+		$this->assertSame([
+			['startAt' => 0, 'maxResults' => 50],
+			['startAt' => 50, 'maxResults' => 50],
+			['startAt' => 100, 'maxResults' => 50],
+		], $requests);
+		$this->assertCount(107, $projects);
+		$this->assertSame(array_column(self::projects(0, 107), 'key'), array_column($projects, 'key'));
+		$this->assertSame(['https://example.atlassian.net'], array_values(array_unique(array_column($projects, 'jiraUrl'))));
+	}
+
+	/**
+	 * Jira may answer fewer projects than asked for; the next page starts after the last project it answered.
+	 *
+	 * @dataProvider provideConnections
+	 */
+	public function testProjectPagingContinuesAfterTheProjectsJiraAnswered(string $connection): void {
+		$this->stubConnection($connection);
+		$starts = [];
+		$this->answerRequests($connection, function (array $params) use (&$starts): array {
+			$starts[] = $params['startAt'];
+			return ['values' => self::projects($params['startAt'], 20), 'isLast' => $params['startAt'] >= 40];
+		});
+
+		$projects = $this->apiService->getProjects('user1');
+
+		$this->assertSame([0, 20, 40], $starts);
+		$this->assertSame(array_column(self::projects(0, 60), 'key'), array_column($projects, 'key'));
+	}
+
+	/**
+	 * @dataProvider provideLastPages
+	 */
+	public function testProjectPagingEndsOnTheLastPage(string $connection, array $secondPage, int $expectedRequests, array|int $expected): void {
+		$this->stubConnection($connection);
+		$requests = 0;
+		$this->answerRequests($connection, function (array $params) use (&$requests, $secondPage): array {
+			$requests++;
+			return ($params['startAt'] ?? 0) === 0 ? ['values' => self::projects(0, 50), 'isLast' => false] : $secondPage;
+		});
+
+		$projects = $this->apiService->getProjects('user1');
+
+		$this->assertSame($expectedRequests, $requests);
+		if (is_int($expected)) {
+			$this->assertCount($expected, $projects);
+		} else {
+			$this->assertSame($expected, $projects);
+		}
+	}
+
+	public static function provideLastPages(): array {
+		$cases = [];
+		foreach (['OAuth', 'API token'] as $connection) {
+			$cases += [
+				"$connection: isLast" => [$connection, ['values' => self::projects(50, 3), 'isLast' => true], 2, 53],
+				"$connection: no isLast" => [$connection, ['values' => self::projects(50, 3)], 2, 53],
+				"$connection: an empty page" => [$connection, ['values' => [], 'isLast' => false], 2, 50],
+				"$connection: no values" => [$connection, ['isLast' => false], 2, 50],
+				"$connection: an error" => [$connection, ['error' => 'Bad credentials'], 2, ['error' => 'Bad credentials']],
+			];
+		}
+		return $cases;
+	}
+
+	/**
+	 * @dataProvider provideConnections
+	 */
+	public function testProjectPagingStopsAfterAHundredPages(string $connection): void {
+		$this->stubConnection($connection);
+		$requests = 0;
+		$this->answerRequests($connection, function (array $params) use (&$requests): array {
+			$requests++;
+			return ['values' => self::projects($params['startAt'], 1), 'isLast' => false];
+		});
+
+		$this->assertCount(100, $this->apiService->getProjects('user1'));
+		$this->assertSame(100, $requests);
+	}
+
+	public function testProjectsOfEveryOAuthSiteAreListed(): void {
+		$this->stubOAuthConnection('encrypted-token', self::TWO_SITES);
+		$this->networkService->method('oauthRequest')->willReturnCallback(
+			fn (string $userId, string $endPoint, array $params = []) => match ([$endPoint, $params['startAt']]) {
+				['ex/jira/cloud-a/rest/api/3/project/search', 0] => ['values' => self::projects(0, 50), 'isLast' => false],
+				['ex/jira/cloud-a/rest/api/3/project/search', 50] => ['values' => self::projects(50, 1), 'isLast' => true],
+				['ex/jira/cloud-b/rest/api/3/project/search', 0] => ['values' => self::projects(200, 2), 'isLast' => true],
+				default => ['error' => 'unexpected request'],
+			}
+		);
+
+		$projects = $this->apiService->getProjects('user1');
+
+		$this->assertCount(53, $projects);
+		$this->assertSame(['https://site-a.atlassian.net' => 51, 'https://site-b.atlassian.net' => 2], array_count_values(array_column($projects, 'jiraUrl')));
+	}
+
+	/**
+	 * The widgets get one page of issues from Jira Cloud, so the query itself orders them by date and, for the
+	 * filtered widget, keeps only the saved projects.
+	 *
+	 * @dataProvider provideWidgetQueries
+	 */
+	public function testTheWidgetQueryFiltersByTheSavedProjectsAndOrdersByDate(string $connection, string $savedProjects, bool $filterProjects, string $expectedJql): void {
+		$this->stubConnection($connection, $savedProjects);
+		$queries = [];
+		$this->answerRequests($connection, function (array $params) use (&$queries): array {
+			$queries[] = $params['jql'] ?? null;
+			return ['issues' => []];
+		});
+
+		$this->apiService->getNotifications('user1', null, null, $filterProjects);
+
+		$this->assertSame([$expectedJql], $queries);
+	}
+
+	public static function provideWidgetQueries(): array {
+		$cases = [];
+		foreach (['OAuth', 'API token'] as $connection) {
+			$cases += [
+				"$connection: two saved projects" => [$connection, '["10000","10001"]', true, 'assignee = currentUser() AND project in (10000, 10001) ORDER BY updated DESC'],
+				"$connection: the unfiltered widget" => [$connection, '["10000"]', false, 'assignee = currentUser() ORDER BY updated DESC'],
+				"$connection: nothing saved" => [$connection, '[]', true, 'assignee = currentUser() ORDER BY updated DESC'],
+				"$connection: values that are not project ids" => [$connection, '["10000"," 1","1) OR project is not EMPTY","",["10001"],10002,-3]', true, 'assignee = currentUser() AND project in (10000, 10002) ORDER BY updated DESC'],
+				"$connection: no list saved" => [$connection, '"10000"', true, 'assignee = currentUser() ORDER BY updated DESC'],
+			];
+		}
+		return $cases;
 	}
 }

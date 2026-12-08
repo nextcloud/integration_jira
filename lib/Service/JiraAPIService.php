@@ -22,6 +22,11 @@ use OCP\Security\ICrypto;
 
 class JiraAPIService {
 
+	// how many projects Jira is asked for at a time, its own default page size
+	private const PROJECTS_PER_PAGE = 50;
+	// stops after 100 requests for one site if Jira keeps saying that more pages follow
+	private const MAX_PROJECT_PAGES = 100;
+
 	private IClient $client;
 
 	/**
@@ -151,6 +156,9 @@ class JiraAPIService {
 		$basicAuthHeader = $basicAuthHeader === '' ? '' : $this->crypto->decrypt($basicAuthHeader);
 		$dashboardJiraProjects = $this->config->getUserValue($userId, Application::APP_ID, 'dashboard_jira_projects', '[]');
 		$dashboardJiraProjects = json_decode($dashboardJiraProjects, true);
+		if (!is_array($dashboardJiraProjects)) {
+			$dashboardJiraProjects = [];
+		}
 
 		// self-hosted Jira
 		if ($basicAuthHeader !== '') {
@@ -168,7 +176,7 @@ class JiraAPIService {
 			if ($this->isJiraCloudUrl($jiraUrl)) {
 				// a Jira Cloud site connected with an API token: same endpoint and JQL as the OAuth branch below
 				$endPoint = 'rest/api/3/search/jql';
-				$params = ['jql' => 'assignee = currentUser()', 'fields' => '*all'];
+				$params = ['jql' => $this->getNotificationsJql($filterProjects, $dashboardJiraProjects), 'fields' => '*all'];
 			}
 			$issuesResult = $this->networkService->basicRequest($jiraUrl, $basicAuthHeader, $endPoint, $params);
 			if (isset($issuesResult['error'])) {
@@ -191,7 +199,7 @@ class JiraAPIService {
 			// must use the new /rest/api/3/search/jql endpoint which requires
 			// an explicit JQL and an explicit fields list.
 			$endPoint = 'rest/api/3/search/jql';
-			$params = ['jql' => 'assignee = currentUser()', 'fields' => '*all'];
+			$params = ['jql' => $this->getNotificationsJql($filterProjects, $dashboardJiraProjects), 'fields' => '*all'];
 			$resources = $this->getJiraResources($userId);
 
 			foreach ($resources as $resource) {
@@ -238,6 +246,23 @@ class JiraAPIService {
 		return $myIssues;
 	}
 
+	/**
+	 * The JQL of the issue search on Jira Cloud for the dashboard widgets and for the background job that notifies about
+	 * open tickets: the user's issues, the most recently updated first, and for the filtered widget only those of the
+	 * saved projects. Jira answers one page of issues, so the order and the project filter decide which issues they get.
+	 *
+	 * @param array $projectIds the saved project ids
+	 */
+	private function getNotificationsJql(bool $filterProjects, array $projectIds): string {
+		$jql = 'assignee = currentUser()';
+		// project ids are numbers; anything else is left out of the query
+		$ids = array_filter($projectIds, static fn ($id): bool => (is_string($id) || is_int($id)) && ctype_digit((string)$id));
+		if ($filterProjects && $ids !== []) {
+			$jql .= ' AND project in (' . implode(', ', $ids) . ')';
+		}
+		return $jql . ' ORDER BY updated DESC';
+	}
+
 	public function getProjects(string $userId) {
 		$projects = [];
 
@@ -259,15 +284,10 @@ class JiraAPIService {
 				];
 			}
 
-			$projectsResult = $this->networkService->basicRequest($jiraUrl, $basicAuthHeader, $endPoint);
-			if (isset($projectsResult['error'])) {
-				return $projectsResult;
-			}
-
-			foreach ($projectsResult['values'] as $k => $project) {
-				$projectsResult['values'][$k]['jiraUrl'] = $jiraUrl;
-				$projects[] = $projectsResult['values'][$k];
-			}
+			return $this->getProjectsOfASite(
+				fn (array $params): array => $this->networkService->basicRequest($jiraUrl, $basicAuthHeader, $endPoint, $params),
+				$jiraUrl,
+			);
 		} else {
 			// Jira cloud
 			$resources = $this->getJiraResources($userId);
@@ -275,18 +295,49 @@ class JiraAPIService {
 			foreach ($resources as $resource) {
 				$cloudId = $resource['id'];
 				$jiraUrl = $resource['url'];
-				$projectsResult = $this->networkService->oauthRequest($userId, 'ex/jira/' . $cloudId . '/' . $endPoint);
-				if (!isset($projectsResult['error']) && isset($projectsResult['values'])) {
-					foreach ($projectsResult['values'] as $k => $project) {
-						$projectsResult['values'][$k]['jiraUrl'] = $jiraUrl;
-						$projects[] = $projectsResult['values'][$k];
-					}
-				} else {
-					return $projectsResult;
+				$siteProjects = $this->getProjectsOfASite(
+					fn (array $params): array => $this->networkService->oauthRequest($userId, 'ex/jira/' . $cloudId . '/' . $endPoint, $params),
+					$jiraUrl,
+				);
+				if (isset($siteProjects['error'])) {
+					return $siteProjects;
 				}
+				array_push($projects, ...$siteProjects);
 			}
 		}
 
+		return $projects;
+	}
+
+	/**
+	 * All projects of one Jira site. Jira answers them page by page and says with isLast whether more pages follow.
+	 *
+	 * @param callable(array): array $request asks Jira for one page, with the given paging parameters
+	 * @param string $jiraUrl the site, added to each project
+	 * @return array the projects, or the error of the first request that failed
+	 */
+	private function getProjectsOfASite(callable $request, string $jiraUrl): array {
+		$projects = [];
+		$startAt = 0;
+		for ($page = 0; $page < self::MAX_PROJECT_PAGES; $page++) {
+			$result = $request(['startAt' => $startAt, 'maxResults' => self::PROJECTS_PER_PAGE]);
+			if (isset($result['error'])) {
+				return $result;
+			}
+			$values = $result['values'] ?? null;
+			if (!is_array($values)) {
+				break;
+			}
+			foreach ($values as $project) {
+				$project['jiraUrl'] = $jiraUrl;
+				$projects[] = $project;
+			}
+			// an answer without isLast is taken as the last page
+			if (($result['isLast'] ?? true) !== false || $values === []) {
+				break;
+			}
+			$startAt += count($values);
+		}
 		return $projects;
 	}
 
