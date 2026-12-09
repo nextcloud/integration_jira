@@ -10,7 +10,7 @@
 	<description><![CDATA[Jira integration provides a dashboard widget displaying your important notifications,
 a unified search provider to search for issues
 and notifications about recent activity related to your assigned issues.]]></description>
-	<version>1.5.1</version>
+	<version>1.6.0</version>
 	<licence>agpl</licence>
 	<author>Julien Veyssier</author>
 	<namespace>Jira</namespace>
@@ -24,7 +24,7 @@ and notifications about recent activity related to your assigned issues.]]></des
 	<screenshot>https://raw.githubusercontent.com/nextcloud/integration_jira/main/img/screenshot1.jpg</screenshot>
 	<dependencies>
 		<php min-version="8.2"/>
-		<nextcloud min-version="33" max-version="36"/>
+		<nextcloud min-version="34" max-version="36"/>
 	</dependencies>
 	<background-jobs>
 		<job>OCA\Jira\BackgroundJob\CheckOpenTickets</job>
