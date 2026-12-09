@@ -18,6 +18,10 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 - Use attributes instead of docblock annotations on the routes of the API controller
 
+### Removed
+
+- Nextcloud 33 support
+
 ### Fixed
 
 - Show link previews as on in the admin settings while no admin has changed them, so that saving the admin settings no longer turns them off
