@@ -10,6 +10,7 @@ OC.L10N.register(
     "Jira issues" : "إشكاليات \"جِيرا\" ",
     "Bad HTTP method" : "دالة HTTP  غير صحيحة",
     "Bad credentials" : "معلومات تسجيل الدخول غير صحيحة",
+    "Unexpected answer from Jira" : "إجابة غير متوقعة من Jira",
     "Connected accounts" : "حسابات مترابطة",
     "Jira integration" : "تكامل تطبيق Jira",
     "Integration of Jira user support/ticketing solution" : "تكامل دعم مستخدم تطبيق Jira/ حل إصدار التذاكر",
@@ -67,6 +68,7 @@ OC.L10N.register(
     "Connect to this Jira instance" : "الاتصال بمثيل جيرا هذا",
     "No Jira account connected" : "لا يوجد حساب متصل على برنامج Jira",
     "Error connecting to Jira" : "خطأ في الاتصال ببرنامج Jira",
+    "Could not reach Jira" : "تعذّر الوصول إلى Jira",
     "No Jira notifications!" : "لا توجد إشعارات لبرنامج Jira!",
     "Failed to get Jira notifications" : "فشل الحصول على إشعارات Jira",
     "Connect to Jira" : "الاتصال بتطبيق Jira"
