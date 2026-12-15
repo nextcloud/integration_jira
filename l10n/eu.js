@@ -30,6 +30,7 @@ OC.L10N.register(
     "Type" : "Mota",
     "Status" : "Egoera",
     "Priority" : "Lehentasuna",
+    "Labels" : "Etiketak",
     "Assignee" : "Esleipenduna",
     "Created" : "Sortua",
     "Updated" : "Eguneratua",
