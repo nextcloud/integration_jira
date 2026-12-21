@@ -6,6 +6,7 @@ OC.L10N.register(
     "Type" : "Skriv",
     "Status" : "Status",
     "Priority" : "Prioritet",
+    "Labels" : "Etikettar",
     "Updated" : "Oppdatert",
     "User" : "Bruker",
     "Password" : "Passord"

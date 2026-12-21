@@ -10,6 +10,7 @@ OC.L10N.register(
     "Type" : "Төрөл",
     "Status" : "Төлөв",
     "Priority" : "Чухлал",
+    "Labels" : "Шошгууд",
     "Created" : "Үүсгэсэн",
     "Updated" : "шинэчлэгдсэн",
     "User" : "Хэрэглэгч",

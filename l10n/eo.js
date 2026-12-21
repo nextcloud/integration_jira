@@ -5,6 +5,7 @@ OC.L10N.register(
     "Client secret" : "Klientosekreto",
     "Type" : "Tipo",
     "Priority" : "Prioritato",
+    "Labels" : "Etikedoj",
     "Created" : "Kreita",
     "Updated" : "Ĝisdatigita",
     "User" : "Uzanto",

@@ -3,6 +3,7 @@ OC.L10N.register(
     {
     "Type" : "Tip",
     "Priority" : "Prioritet",
+    "Labels" : "Oznake",
     "User" : "Korisnik",
     "Password" : "Lozinka"
 },

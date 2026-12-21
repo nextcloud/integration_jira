@@ -30,6 +30,7 @@ OC.L10N.register(
     "Type" : "Vrsta",
     "Status" : "Stanje",
     "Priority" : "Prednost",
+    "Labels" : "Oznake",
     "Updated" : "Nazadnje posodobljeno",
     "Successfully connected to Jira!" : "Povezava z Jira je uspešno vzpostavljena!",
     "OAuth access token could not be obtained:" : "Žetona OAuth za dostop ni mogoče pridobiti:",

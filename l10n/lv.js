@@ -8,6 +8,7 @@ OC.L10N.register(
     "ID of your application" : "Lietotnes Id",
     "Type" : "Veids",
     "Priority" : "Svarīgums",
+    "Labels" : "Etiķetes",
     "Updated" : "Atjaunināta",
     "Connected as {username}" : "Savienojies kā {username}",
     "User" : "Lietotājs",
