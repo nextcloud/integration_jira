@@ -35,7 +35,7 @@ OC.L10N.register(
     "Type" : "Typ",
     "Status" : "Status",
     "Priority" : "Priorität",
-    "Labels" : "Etiketten",
+    "Labels" : "Labels",
     "Assignee" : "Zugewiesene",
     "Created" : "Erzeugt",
     "Updated" : "Aktualisiert",
