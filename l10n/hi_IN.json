@@ -1,0 +1,7 @@
+{ "translations": {
+    "Type" : "प्रकार",
+    "Created" : "बनाया गया",
+    "User" : "उपयोगकर्ता",
+    "Password" : "पासवर्ड"
+},"pluralForm" :"nplurals=2; plural=(n != 1);"
+}

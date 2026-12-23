@@ -21,7 +21,7 @@ OC.L10N.register(
     "If you want to allow your Nextcloud users to use OAuth to authenticate to Jira, create an application in your Jira admin settings and set the ID and secret here." : "Si voleu permetre que els usuaris de Nextcloud utilitzin OAuth per autenticar-se a Jira, creeu una aplicació a la configuració de l'administrador de Jira i establiu aquí l'ID i el secret.",
     "Jira app settings" : "Configuració de l'aplicació Jira",
     "Make sure you set the redirection/callback URL to" : "Assegureu-vos de definir l'adreça URL de redirecció/resposta a",
-    "Don't forget to make your Jira OAuth application public." : "No us oblideu de fer pública la vostra sol·licitud Jira OAuth.",
+    "Don't forget to make your Jira OAuth application public." : "No us oblideu de fer pública la vostra aplicació OAuth de Jira.",
     "How to make Jira OAuth public" : "Com fer Jira OAuth públic",
     "Put the \"Client ID\" and \"Client secret\" below. Your Nextcloud users will then see a \"Connect to Jira\" button in their personal settings." : "Posi el \"Client ID\" i \"Client secret\" a sota. Els usuaris de Nextcloud veuran un botó \"Connecta't a Jira\" a la configuració personal.",
     "Client ID" : "ID de Client",
