@@ -131,6 +131,14 @@ describe('PersonalSettings', () => {
 			expect(wrapper.findAll('.vs__selected')).toHaveLength(0)
 		})
 
+		it('reports a failure to list the projects without a connection', async () => {
+			axios.get.mockRejectedValue(new Error('Network Error'))
+			const wrapper = await mountSettings()
+
+			expect(showError).toHaveBeenCalledWith('Failed to get Jira projects: ')
+			expect(wrapper.vm.loadingJiraProjects).toBe(false)
+		})
+
 		it('shows no selection before the projects arrive', async () => {
 			axios.get.mockReturnValue(new Promise(() => {}))
 			const wrapper = await mountSettings()
@@ -198,6 +206,16 @@ describe('PersonalSettings', () => {
 
 			expect(showError).toHaveBeenCalledWith('Failed to save Jira options: disk full')
 		})
+
+		it('reports a failure to save without a connection', async () => {
+			axios.put.mockRejectedValue(new Error('Network Error'))
+			const wrapper = await mountSettings()
+
+			wrapper.vm.saveOptions({ search_enabled: '1' })
+			await flushPromises()
+
+			expect(showError).toHaveBeenCalledWith('Failed to save Jira options: ')
+		})
 	})
 
 	describe('disconnecting', () => {
@@ -262,6 +280,17 @@ describe('PersonalSettings', () => {
 			expect(showError).toHaveBeenCalledWith('Failed to connect to Jira Software: gateway timeout')
 			expect(wrapper.vm.connecting).toBe(false)
 		})
+
+		it('reports a failed request without a connection', async () => {
+			axios.put.mockRejectedValue(new Error('Network Error'))
+			const wrapper = await mountSettings({ user_name: '' })
+
+			wrapper.vm.onSelfHostedAuth()
+			await flushPromises()
+
+			expect(showError).toHaveBeenCalledWith('Failed to connect to Jira Software: ')
+			expect(wrapper.vm.connecting).toBe(false)
+		})
 	})
 
 	describe('connecting to Jira Cloud', () => {
@@ -317,6 +346,16 @@ describe('PersonalSettings', () => {
 			await flushPromises()
 
 			expect(showError).toHaveBeenCalledWith('Failed to save Jira OAuth state: no space left')
+		})
+
+		it('reports a failure to save the OAuth state without a connection', async () => {
+			axios.put.mockRejectedValue(new Error('Network Error'))
+			const wrapper = await mountSettings({ user_name: '', client_id: 'id', client_secret: 'secret' })
+
+			wrapper.vm.onOAuthClick()
+			await flushPromises()
+
+			expect(showError).toHaveBeenCalledWith('Failed to save Jira OAuth state: ')
 		})
 	})
 

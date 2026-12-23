@@ -253,7 +253,7 @@ export default {
 				})
 				.catch((error) => {
 					showError(t('integration_jira', 'Failed to save Jira options')
-						+ ': ' + error.response.request.responseText)
+						+ ': ' + (error.response?.request?.responseText ?? ''))
 				})
 				.then(() => {
 				})
@@ -279,7 +279,7 @@ export default {
 			}).catch((error) => {
 				console.debug('Failed to get Jira projects: ', error)
 				showError(t('integration_jira', 'Failed to get Jira projects')
-					+ ': ' + error.response.request.responseText)
+					+ ': ' + (error.response?.request?.responseText ?? ''))
 			}).finally(() => {
 				this.loadingJiraProjects = false
 			})
@@ -306,7 +306,7 @@ export default {
 				})
 				.catch((error) => {
 					showError(t('integration_jira', 'Failed to connect to Jira Software')
-						+ ': ' + error.response?.request?.responseText)
+						+ ': ' + (error.response?.request?.responseText ?? ''))
 				})
 				.then(() => {
 					this.connecting = false
@@ -347,7 +347,7 @@ export default {
 				})
 				.catch((error) => {
 					showError(t('integration_jira', 'Failed to save Jira OAuth state')
-						+ ': ' + error.response.request.responseText)
+						+ ': ' + (error.response?.request?.responseText ?? ''))
 				})
 				.then(() => {
 				})

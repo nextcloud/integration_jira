@@ -10,6 +10,10 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- Show an error message in the settings when a request fails because there is no connection to the server
+
 ## 1.6.0 - 2026-12-09
 
 ### Added

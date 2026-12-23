@@ -195,5 +195,15 @@ describe('AdminSettings', () => {
 
 			expect(showError).toHaveBeenCalledWith('Failed to save Jira admin options: read-only config')
 		})
+
+		it('reports a failure to save without a connection', async () => {
+			axios.put.mockRejectedValue(new Error('Network Error'))
+			const wrapper = mountSettings()
+
+			await wrapper.vm.saveOptions({ link_preview_enabled: '1' })
+			await flushPromises()
+
+			expect(showError).toHaveBeenCalledWith('Failed to save Jira admin options: ')
+		})
 	})
 })
