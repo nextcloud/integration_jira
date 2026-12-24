@@ -9,6 +9,7 @@ namespace OCA\Jira\Controller;
 
 use OCA\Jira\Service\JiraAPIService;
 use OCP\AppFramework\Controller;
+use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
 use OCP\AppFramework\Http\Attribute\NoCSRFRequired;
 use OCP\AppFramework\Http\DataDisplayResponse;
@@ -66,7 +67,9 @@ class JiraAPIController extends Controller {
 		if (!isset($result['error'])) {
 			$response = new DataResponse($result);
 		} else {
-			$response = new DataResponse($result, 401);
+			// on 401 the dashboard widget asks to connect again, which does not help during an outage of Jira
+			$isOutage = ($result['status'] ?? 0) >= 500;
+			$response = new DataResponse($result, $isOutage ? Http::STATUS_BAD_GATEWAY : Http::STATUS_UNAUTHORIZED);
 		}
 		return $response;
 	}
