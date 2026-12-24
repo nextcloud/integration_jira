@@ -2,6 +2,7 @@ OC.L10N.register(
     "integration_jira",
     {
     "Priority" : "Prioritet",
+    "Labels" : "Oznake",
     "Updated" : "Ažurirano",
     "User" : "User",
     "Password" : "Lozinka"

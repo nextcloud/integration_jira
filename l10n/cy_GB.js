@@ -3,6 +3,7 @@ OC.L10N.register(
     {
     "Type" : "Math",
     "Status" : "Statws",
+    "Labels" : "Labeli",
     "Updated" : "Diweddarwyd",
     "User" : "User",
     "Password" : "Cyfrinair"

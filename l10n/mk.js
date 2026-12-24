@@ -11,6 +11,7 @@ OC.L10N.register(
     "Type" : "Вид",
     "Status" : "Статус",
     "Priority" : "Приоритет",
+    "Labels" : "Ознаки",
     "Created" : "Креирано",
     "Updated" : "Ажуриран",
     "Connected as {username}" : "Поврзан како {username}",

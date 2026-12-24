@@ -13,6 +13,7 @@ OC.L10N.register(
     "Type" : "タイプ",
     "Status" : "ステータス",
     "Priority" : "優先度",
+    "Labels" : "ラベル",
     "Created" : "作成時刻",
     "Updated" : "アップデート済み",
     "Connected as {username}" : "{username}として接続しました",

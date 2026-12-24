@@ -6,6 +6,7 @@ OC.L10N.register(
     "Unassigned" : "Net zougewisen",
     "Type" : "Typ",
     "Status" : "Status",
+    "Labels" : "Etiketten",
     "User" : "Benotzer",
     "Password" : "Passwuert"
 },

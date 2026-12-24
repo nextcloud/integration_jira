@@ -30,6 +30,7 @@ OC.L10N.register(
     "Type" : "Tipo",
     "Status" : "Estado",
     "Priority" : "Prioridad",
+    "Labels" : "Etiquetas",
     "Created" : "Creado",
     "Updated" : "Actualizado",
     "Successfully connected to Jira!" : "¡Conexión a Jira exitosa!",

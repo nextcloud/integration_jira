@@ -5,6 +5,7 @@ OC.L10N.register(
     "Client secret" : "Secreto del cliente",
     "Type" : "Tipo",
     "Priority" : "Prioridad",
+    "Labels" : "Etiquetas",
     "Updated" : "Actualizado",
     "User" : "Ususario",
     "Password" : "Contraseña"

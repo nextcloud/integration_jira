@@ -4,6 +4,7 @@
     "Unassigned" : "Net zougewisen",
     "Type" : "Typ",
     "Status" : "Status",
+    "Labels" : "Etiketten",
     "User" : "Benotzer",
     "Password" : "Passwuert"
 },"pluralForm" :"nplurals=2; plural=(n != 1);"
