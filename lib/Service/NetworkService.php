@@ -12,6 +12,7 @@ use Exception;
 use GuzzleHttp\Exception\ClientException;
 use GuzzleHttp\Exception\ServerException;
 use OCA\Jira\AppInfo\Application;
+use OCP\AppFramework\Http;
 use OCP\AppFramework\Services\IAppConfig;
 use OCP\Http\Client\IClient;
 use OCP\Http\Client\IClientService;
@@ -135,10 +136,11 @@ class NetworkService {
 		} catch (ServerException|ClientException $e) {
 			$body = $e->getResponse()->getBody();
 			$this->logger->warning('Network API error : ' . $body, ['app' => Application::APP_ID]);
-			return ['error' => $e->getMessage()];
+			return ['error' => $e->getMessage(), 'status' => $e->getResponse()->getStatusCode()];
 		} catch (Exception|Throwable $e) {
 			$this->logger->warning('Network API error', ['exception' => $e, 'app' => Application::APP_ID]);
-			return ['error' => $e->getMessage()];
+			// there is no answer, for example because Jira cannot be reached
+			return ['error' => $e->getMessage(), 'status' => Http::STATUS_BAD_GATEWAY];
 		}
 	}
 

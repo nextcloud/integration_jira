@@ -7,12 +7,18 @@
 
 namespace OCA\Jira\Tests;
 
+use GuzzleHttp\Exception\ClientException;
+use GuzzleHttp\Exception\ConnectException;
+use GuzzleHttp\Exception\ServerException;
+use GuzzleHttp\Psr7\Request;
+use GuzzleHttp\Psr7\Response;
 use OCA\Jira\AppInfo\Application;
 use OCA\Jira\Service\NetworkService;
 use OCP\AppFramework\Services\IAppConfig;
 use OCP\Http\Client\IClient;
 use OCP\Http\Client\IClientService;
 use OCP\Http\Client\IResponse;
+use OCP\Http\Client\LocalServerException;
 use OCP\IConfig;
 use OCP\IL10N;
 use OCP\Security\ICrypto;
@@ -37,6 +43,10 @@ class NetworkServiceTest extends TestCase {
 		$client = $this->createMock(IClient::class);
 		$client->method('get')->willReturn($response);
 		$client->method('post')->willReturn($response);
+		return $this->networkServiceWithClient($client);
+	}
+
+	private function networkServiceWithClient(IClient $client): NetworkService {
 		$clientService = $this->createMock(IClientService::class);
 		$clientService->method('newClient')->willReturn($client);
 		$l10n = $this->createMock(IL10N::class);
@@ -45,14 +55,45 @@ class NetworkServiceTest extends TestCase {
 		$logger->method('warning')->willReturnCallback(function (string $message): void {
 			$this->warnings[] = $message;
 		});
+		$config = $this->createMock(IConfig::class);
+		$config->method('getUserValue')->willReturn('');
 		return new NetworkService(
 			$this->createMock(IAppConfig::class),
-			$this->createMock(IConfig::class),
+			$config,
 			$clientService,
 			$logger,
 			$this->createMock(ICrypto::class),
 			$l10n,
 		);
+	}
+
+	/**
+	 * The dashboard widgets only ask to connect again when Jira refused the request, so the callers
+	 * have to know whether it did.
+	 *
+	 * @dataProvider provideFailures
+	 */
+	public function testAFailedRequestSaysWhetherJiraAnswered(\Exception $failure, int $status): void {
+		$client = $this->createMock(IClient::class);
+		$client->method('get')->willThrowException($failure);
+		$service = $this->networkServiceWithClient($client);
+		$error = ['error' => $failure->getMessage(), 'status' => $status];
+
+		$this->assertSame($error, $service->basicRequest('https://jira.example.com', 'dXNlcjpwYXNz', 'rest/api/2/search'));
+		$this->assertSame($error, $service->oauthRequest('user1', 'ex/jira/cloud-a/rest/api/3/search/jql'));
+	}
+
+	/**
+	 * @return array<string, array{\Exception, int}>
+	 */
+	public static function provideFailures(): array {
+		$request = new Request('GET', 'https://jira.example.com/rest/api/2/search');
+		return [
+			'the account is refused' => [new ClientException('401 Unauthorized', $request, new Response(401)), 401],
+			'Jira has an outage' => [new ServerException('503 Service Unavailable', $request, new Response(503)), 503],
+			'no connection' => [new ConnectException('Connection timed out', $request), 502],
+			'no DNS record' => [new LocalServerException('No DNS record found for jira.example.com'), 502],
+		];
 	}
 
 	/**
