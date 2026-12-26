@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<files psalm-version="6.16.1@f1f5de594dc76faf8784e02d3dc4716c91c6f6ac">
+<files psalm-version="7.48.2@615521ee8bc62e4663d9fb6b3ef5daea28365be6">
   <file src="lib/Controller/ConfigController.php">
     <InvalidArgument>
       <code><![CDATA[$expiresAt]]></code>
@@ -13,7 +13,7 @@
   <file src="lib/Reference/JiraReferenceProvider.php">
     <UndefinedClass>
       <code><![CDATA[$this->referenceManager]]></code>
-      <code><![CDATA[private]]></code>
+      <code><![CDATA[ReferenceManager]]></code>
     </UndefinedClass>
   </file>
   <file src="lib/Service/JiraAPIService.php">
