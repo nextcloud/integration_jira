@@ -16,6 +16,7 @@ OC.L10N.register(
     "Unassigned" : "לא הוקצה",
     "Type" : "סוג",
     "Priority" : "עדיפות",
+    "Labels" : "תוויות",
     "Created" : "יצירה",
     "Updated" : "עדכון",
     "Successfully connected to Jira!" : "התחברת ל־Jira בהצלחה!",

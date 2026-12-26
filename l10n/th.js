@@ -6,6 +6,7 @@ OC.L10N.register(
     "Type" : "ประเภท",
     "Status" : "สถานะ",
     "Priority" : "ลำดับความสำคัญ",
+    "Labels" : "ป้ายกำกับ",
     "Updated" : "อัปเดตแล้ว",
     "User" : "ผู้ใช้",
     "Password" : "รหัสผ่าน"

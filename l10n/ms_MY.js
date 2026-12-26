@@ -2,6 +2,7 @@ OC.L10N.register(
     "integration_jira",
     {
     "Type" : "Jenis",
+    "Labels" : "Label",
     "Created" : "Dicipta",
     "User" : "User",
     "Password" : "Kata laluan"

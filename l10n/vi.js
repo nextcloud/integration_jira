@@ -7,6 +7,7 @@ OC.L10N.register(
     "Client ID" : "ID khách hàng",
     "Unassigned" : "Chưa được phân công",
     "Type" : "Loại",
+    "Labels" : "Nhãn",
     "Updated" : "Đã cập nhật",
     "User" : "Người dùng",
     "Password" : "Mật khẩu"

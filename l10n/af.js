@@ -3,6 +3,7 @@ OC.L10N.register(
     {
     "Client ID" : "Kliënt-ID",
     "Priority" : "Prioriteit",
+    "Labels" : "Etikette",
     "Updated" : "Bygewerk",
     "User" : "Gebruiker",
     "Password" : "Wagwoord"
