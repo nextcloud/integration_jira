@@ -13,7 +13,7 @@
     "Connected accounts" : "Comptes connectats",
     "Jira integration" : "Integració de Jira",
     "Integration of Jira user support/ticketing solution" : "Integració de la solució Jira d'atenció/peticions a usuaris",
-    "Jira integration provides a dashboard widget displaying your important notifications,\na unified search provider to search for issues\nand notifications about recent activity related to your assigned issues." : "La integració de Jira proporciona un estri d'escriptori digital que mostra les vostres notificacions importants,\nun proveïdor de cerca unificat per cercar problemes\ni notificacions sobre activitats recents relacionades amb els problemes que tingui assignats.",
+    "Jira integration provides a dashboard widget displaying your important notifications,\na unified search provider to search for issues\nand notifications about recent activity related to your assigned issues." : "La integració de Jira proporciona un estri d'escriptori digital que mostra les vostres notificacions importants,\nun proveïdor de cerca unificat per a cercar problemes\ni notificacions sobre activitats recents relacionades amb els problemes que tingui assignats.",
     "Jira admin options saved" : "Opcions d'administració de Jira desades",
     "Failed to save Jira admin options" : "No s'han pogut desar les opcions d'administració de Jira",
     "If you want to allow your Nextcloud users to use OAuth to authenticate to Jira, create an application in your Jira admin settings and set the ID and secret here." : "Si voleu permetre que els usuaris de Nextcloud utilitzin OAuth per autenticar-se a Jira, creeu una aplicació a la configuració de l'administrador de Jira i establiu aquí l'ID i el secret.",
