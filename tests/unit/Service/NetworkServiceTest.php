@@ -97,6 +97,31 @@ class NetworkServiceTest extends TestCase {
 	}
 
 	/**
+	 * A link or a search term can name an issue that does not exist, this is no problem of the server.
+	 */
+	public function testOnlyAnIssueThatDoesNotExistIsNotLoggedAsAWarning(): void {
+		$warning = ['Network API error : the answer'];
+		$answers = [
+			['rest/api/2/issue/UTF-8', 404, []],
+			['rest/api/3/issue/NCT-999', 404, []],
+			['rest/api/2/issue/NCT-1', 401, $warning],
+			['rest/api/2/issue/NCT-1', 500, $warning],
+			// the address of Jira is wrong
+			['rest/api/2/search', 404, $warning],
+		];
+		foreach ($answers as [$endPoint, $status, $warnings]) {
+			$this->warnings = [];
+			$client = $this->createMock(IClient::class);
+			$client->method('get')->willThrowException(new ClientException('refused', new Request('GET', $endPoint), new Response($status, [], 'the answer')));
+
+			$result = $this->networkServiceWithClient($client)->basicRequest('https://jira.example.com', 'dXNlcjpwYXNz', $endPoint);
+
+			$this->assertSame(['error' => 'refused', 'status' => $status], $result);
+			$this->assertSame($warnings, $this->warnings, "$status for $endPoint");
+		}
+	}
+
+	/**
 	 * A proxy in front of Jira can answer with an HTML page and status 200; that is no answer
 	 * from Jira, and the callers expect an array.
 	 *
