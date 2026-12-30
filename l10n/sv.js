@@ -28,7 +28,7 @@ OC.L10N.register(
     "ID of your application" : "ID för din app",
     "Client secret" : "Klienthemlighet",
     "Your application secret" : "Appens klienthemlighet",
-    "Restrict self hosted URL to" : "Begränsa webbadressen till den självhostade instansen",
+    "Restrict self hosted URL to" : "Begränsa webbadressen till den egendriftade instansen",
     "Instance address" : "Instansadress",
     "Enable link previews" : "Aktivera förhandsvisningar av länkar",
     "Unassigned" : "Ej tilldelat",
