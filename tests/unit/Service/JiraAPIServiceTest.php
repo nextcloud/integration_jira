@@ -340,6 +340,90 @@ class JiraAPIServiceTest extends TestCase {
 	}
 
 	/**
+	 * Jira finds NCT-1 and NCT-3 by their text, and has the issues NCT-1, NCT-2 and MOVED-7, which was OLD-7 before.
+	 *
+	 * @param list<string> $asked the endpoints of the requests
+	 */
+	private function answerOfJira(string $endPoint, array &$asked): array {
+		$asked[] = $endPoint;
+		$issue = static fn (string $key): array => ['key' => $key, 'fields' => ['summary' => 'Summary of ' . $key]];
+		return match (basename($endPoint)) {
+			'search', 'jql' => ['issues' => [$issue('NCT-1'), $issue('NCT-3')]],
+			'NCT-1', 'NCT-2', 'NCT-3' => $issue(basename($endPoint)),
+			'OLD-7' => $issue('MOVED-7'),
+			'DOWN-1' => ['error' => 'Internal Server Error', 'status' => 500],
+			default => ['error' => 'Issue does not exist', 'status' => 404],
+		};
+	}
+
+	public static function provideSearchTerms(): array {
+		return [
+			'key' => ['NCT-2', 'NCT-2', ['NCT-2', 'NCT-1', 'NCT-3']],
+			'key in lower case, with spaces' => [' nct-2 ', 'NCT-2', ['NCT-2', 'NCT-1', 'NCT-3']],
+			'key of an issue that the text search finds too' => ['NCT-3', 'NCT-3', ['NCT-3', 'NCT-1']],
+			'old key of a moved issue' => ['OLD-7', 'OLD-7', ['MOVED-7', 'NCT-1', 'NCT-3']],
+			'looks like a key' => ['UTF-8', 'UTF-8', ['NCT-1', 'NCT-3']],
+			'the request for the issue fails' => ['DOWN-1', 'DOWN-1', ['NCT-1', 'NCT-3']],
+			'key with digits and an underscore' => ['A1_B-20', 'A1_B-20', ['NCT-1', 'NCT-3']],
+			'key and more text' => ['NCT-2 test', null, ['NCT-1', 'NCT-3']],
+			'path' => ['../NCT-2', null, ['NCT-1', 'NCT-3']],
+			'project only' => ['NCT-', null, ['NCT-1', 'NCT-3']],
+			'number first' => ['2-2', null, ['NCT-1', 'NCT-3']],
+			'word' => ['test', null, ['NCT-1', 'NCT-3']],
+		];
+	}
+
+	/**
+	 * @dataProvider provideSearchTerms
+	 */
+	public function testSearchFindsAnIssueByItsKey(string $term, ?string $askedKey, array $expectedKeys): void {
+		foreach (['https://jira.example.com' => 'rest/api/2/search', 'https://site.atlassian.net' => 'rest/api/3/search/jql'] as $url => $searchEndPoint) {
+			$this->setupDummies();
+			$this->stubBasicAuthConnection($url);
+			$asked = [];
+			$this->networkService->method('basicRequest')->willReturnCallback(
+				function (string $requestUrl, string $authHeader, string $endPoint) use ($url, &$asked): array {
+					$this->assertSame([$url, 'dXNlcjpwYXNz'], [$requestUrl, $authHeader]);
+					return $this->answerOfJira($endPoint, $asked);
+				}
+			);
+
+			$issues = $this->apiService->search('user1', $term);
+
+			$this->assertSame($expectedKeys, array_column($issues, 'key'));
+			$this->assertSame([$url], array_values(array_unique(array_column($issues, 'jiraUrl'))));
+			$this->assertSame($askedKey === null ? [$searchEndPoint] : [$searchEndPoint, 'rest/api/2/issue/' . $askedKey], $asked);
+		}
+	}
+
+	public function testSearchFindsAnIssueByItsKeyOnEveryConnectedSite(): void {
+		$this->config->method('getUserValue')->willReturnCallback(static fn ($userId, $appName, $key, $default = '') => $key === 'resources'
+			? '[{"id": "cloud-a", "url": "https://a.atlassian.net"}, {"id": "cloud-b", "url": "https://b.atlassian.net"}]'
+			: $default);
+		$asked = [];
+		$this->networkService->method('oauthRequest')->willReturnCallback(
+			function (string $userId, string $endPoint) use (&$asked): array {
+				$result = $this->answerOfJira($endPoint, $asked);
+				// only the second site has the issue
+				return str_ends_with($endPoint, 'cloud-a/rest/api/2/issue/NCT-2') ? ['error' => 'Issue does not exist', 'status' => 404] : $result;
+			}
+		);
+
+		$issues = $this->apiService->search('user1', 'NCT-2');
+
+		$this->assertSame(
+			[['https://b.atlassian.net', 'NCT-2'], ['https://a.atlassian.net', 'NCT-1'], ['https://a.atlassian.net', 'NCT-3'], ['https://b.atlassian.net', 'NCT-1'], ['https://b.atlassian.net', 'NCT-3']],
+			array_map(static fn (array $issue): array => [$issue['jiraUrl'], $issue['key']], $issues),
+		);
+		$this->assertSame([
+			'ex/jira/cloud-a/rest/api/3/search/jql', 'ex/jira/cloud-a/rest/api/2/issue/NCT-2',
+			'ex/jira/cloud-b/rest/api/3/search/jql', 'ex/jira/cloud-b/rest/api/2/issue/NCT-2',
+		], $asked);
+		// the next page goes on after the first one
+		$this->assertSame(['NCT-3', 'NCT-1'], array_column($this->apiService->search('user1', 'NCT-2', 2, 2), 'key'));
+	}
+
+	/**
 	 * A service whose HTTP client records the URL and the headers of every GET.
 	 *
 	 * @param list<array{string, array}> $requests

@@ -350,6 +350,7 @@ class JiraAPIService {
 	 */
 	public function search(string $userId, string $query, int $offset = 0, int $limit = 7): array {
 		$myIssues = [];
+		$issuesWithKey = [];
 
 		$endPoint = 'rest/api/2/search';
 
@@ -401,6 +402,11 @@ class JiraAPIService {
 				$issuesResult['issues'][$k]['jiraUrl'] = $jiraUrl;
 				$myIssues[] = $issuesResult['issues'][$k];
 			}
+			array_push($issuesWithKey, ...$this->getIssuesWithKey(
+				$query,
+				$jiraUrl,
+				fn (string $issueEndPoint): array => $this->networkService->basicRequest($jiraUrl, $basicAuthHeader, $issueEndPoint),
+			));
 		} else {
 			// Jira cloud — /rest/api/2/search was removed (CHANGE-2046),
 			// must use the new /rest/api/3/search/jql endpoint which requires
@@ -421,9 +427,41 @@ class JiraAPIService {
 				} else {
 					return $issuesResult;
 				}
+				array_push($issuesWithKey, ...$this->getIssuesWithKey(
+					$query,
+					$jiraUrl,
+					fn (string $issueEndPoint): array => $this->networkService->oauthRequest($userId, 'ex/jira/' . $cloudId . '/' . $issueEndPoint),
+				));
 			}
 		}
-		return array_slice($myIssues, $offset, $limit);
+		// the issue with the searched key comes first, the text search can have found it too
+		$uniqueIssues = [];
+		foreach ([...$issuesWithKey, ...$myIssues] as $issue) {
+			$uniqueIssues[$issue['jiraUrl'] . '/browse/' . $issue['key']] ??= $issue;
+		}
+		return array_slice(array_values($uniqueIssues), $offset, $limit);
+	}
+
+	/**
+	 * The text search of Jira does not look at the issue keys. When the search term looks like one, Jira is asked for
+	 * this issue too.
+	 *
+	 * @param callable(string): array $request asks the Jira site, with the given endpoint
+	 * @return list<array> the issue with this key, or nothing
+	 */
+	private function getIssuesWithKey(string $query, string $jiraUrl, callable $request): array {
+		$key = strtoupper(trim($query));
+		if (preg_match('/^[A-Z][A-Z0-9_]+-\d+$/', $key) !== 1) {
+			return [];
+		}
+		// Jira Cloud and a self-hosted Jira both have version 2 of this endpoint
+		$issue = $request('rest/api/2/issue/' . $key);
+		if (!isset($issue['key'], $issue['fields'])) {
+			// most likely there is no such issue, other words look like a key too, "UTF-8" for example
+			return [];
+		}
+		$issue['jiraUrl'] = $jiraUrl;
+		return [$issue];
 	}
 
 	/**

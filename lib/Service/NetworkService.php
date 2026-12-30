@@ -135,8 +135,14 @@ class NetworkService {
 			return $body;
 		} catch (ServerException|ClientException $e) {
 			$body = $e->getResponse()->getBody();
-			$this->logger->warning('Network API error : ' . $body, ['app' => Application::APP_ID]);
-			return ['error' => $e->getMessage(), 'status' => $e->getResponse()->getStatusCode()];
+			$status = $e->getResponse()->getStatusCode();
+			if ($status === Http::STATUS_NOT_FOUND && str_contains($url, '/issue/')) {
+				// a link or a search term can name an issue that does not exist
+				$this->logger->debug('Network API error : ' . $body, ['app' => Application::APP_ID]);
+			} else {
+				$this->logger->warning('Network API error : ' . $body, ['app' => Application::APP_ID]);
+			}
+			return ['error' => $e->getMessage(), 'status' => $status];
 		} catch (Exception|Throwable $e) {
 			$this->logger->warning('Network API error', ['exception' => $e, 'app' => Application::APP_ID]);
 			// there is no answer, for example because Jira cannot be reached
