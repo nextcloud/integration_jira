@@ -8,7 +8,7 @@
     "_You have %n open issue with recent activity in Jira._::_You have %n open issues with recent activity in Jira._" : ["คุณมี %n issue ที่เปิดอยู่ซึ่งมีความเคลื่อนไหวล่าสุดใน Jira"],
     "Jira issues" : "issue ของ Jira",
     "Bad HTTP method" : "เมธอด HTTP ไม่ถูกต้อง",
-    "Bad credentials" : "ข้อมูลรับรองไม่ถูกต้อง",
+    "Bad credentials" : "ข้อมูลประจำตัวไม่ถูกต้อง",
     "Unexpected answer from Jira" : "ได้รับคำตอบที่ไม่คาดคิดจาก Jira",
     "Connected accounts" : "บัญชีที่เชื่อมต่อ",
     "Jira integration" : "การผสานรวม Jira",
